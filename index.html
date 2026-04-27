@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evergreen Hospital | Premium Care</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; scroll-behavior: smooth; }
+        .hero-gradient {
+            background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(236,253,245,0.8) 100%),
+                        url('https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&q=80&w=2000');
+            background-size: cover; background-position: center;
+        }
+        .glass { background: rgba(255,255,255,0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.3); }
+        .card-hover:hover { transform: translateY(-10px); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        @keyframes float { 0%,100%{transform:translateY(0);}50%{transform:translateY(-15px);} }
+        .float-anim { animation: float 5s ease-in-out infinite; }
+
+        /* MODAL */
+        #bookingOverlay {
+            position:fixed;inset:0;z-index:9999;
+            background:rgba(2,20,14,0.75);backdrop-filter:blur(6px);
+            display:none;align-items:center;justify-content:center;padding:16px;
+        }
+        #bookingOverlay.open { display:flex; }
+        @keyframes slideUp {
+            from{opacity:0;transform:translateY(40px) scale(0.97);}
+            to  {opacity:1;transform:translateY(0) scale(1);}
+        }
+        #bookingModal { animation: slideUp 0.35s cubic-bezier(.22,1,.36,1); }
+
+        .step-dot {
+            width:32px;height:32px;border-radius:50%;
+            display:flex;align-items:center;justify-content:center;
+            font-size:13px;font-weight:800;
+            border:2px solid #e2e8f0;color:#94a3b8;transition:all 0.3s;
+        }
+        .step-dot.done  {background:#059669;border-color:#059669;color:#fff;}
+        .step-dot.active{background:#fff;border-color:#059669;color:#059669;box-shadow:0 0 0 4px rgba(5,150,105,0.15);}
+        .step-line{flex:1;height:2px;background:#e2e8f0;transition:background 0.4s;}
+        .step-line.done{background:#059669;}
+
+        .slot-pill{
+            padding:8px 16px;border-radius:12px;border:2px solid #e2e8f0;
+            font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;
+            background:#fff;color:#475569;
+        }
+        .slot-pill:hover{border-color:#059669;color:#059669;}
+        .slot-pill.selected{background:#059669;border-color:#059669;color:#fff;}
+        .slot-pill.unavail{background:#f8fafc;color:#cbd5e1;cursor:not-allowed;border-color:#f1f5f9;}
+
+        .upi-opt{
+            display:flex;align-items:center;gap:12px;
+            padding:14px 16px;border-radius:16px;border:2px solid #e2e8f0;
+            cursor:pointer;transition:all 0.2s;background:#fff;
+        }
+        .upi-opt:hover{border-color:#059669;}
+        .upi-opt.selected{border-color:#059669;background:#f0fdf4;}
+
+        .inp{
+            width:100%;padding:12px 16px;border-radius:14px;
+            border:2px solid #e2e8f0;font-size:14px;font-weight:600;
+            outline:none;transition:border-color 0.2s;font-family:inherit;color:#1e293b;
+        }
+        .inp:focus{border-color:#059669;}
+
+        @keyframes successPop{0%{transform:scale(0);opacity:0;}60%{transform:scale(1.15);}100%{transform:scale(1);opacity:1;}}
+        .success-icon{animation:successPop 0.5s cubic-bezier(.22,1,.36,1) forwards;}
+
+        .doc-card{position:relative;overflow:hidden;transition:all 0.4s cubic-bezier(.4,0,.2,1);}
+        .doc-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(16,185,129,.10),transparent 60%);opacity:0;transition:opacity 0.4s;}
+        .doc-card:hover::before{opacity:1;}
+        .doc-card:hover{transform:translateY(-8px);box-shadow:0 24px 48px -12px rgba(16,185,129,.25);border-color:rgba(16,185,129,0.35) !important;}
+        .doc-avatar{background:linear-gradient(135deg,#d1fae5,#a7f3d0);transition:all 0.4s;}
+        .doc-card:hover .doc-avatar{background:linear-gradient(135deg,#059669,#10b981);}
+        .doc-card:hover .doc-avatar i{color:white !important;}
+        .filter-btn{transition:all 0.2s;}
+        .filter-btn.active{background:#059669 !important;color:white;}
+        .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.05em;}
+        .badge-available{background:#d1fae5;color:#065f46;}
+        .badge-busy{background:#fef3c7;color:#92400e;}
+
+        @keyframes shimmer{0%,100%{opacity:1;}50%{opacity:0.6;}}
+        .qr-shimmer{animation:shimmer 1.5s ease-in-out infinite;}
+
+        @keyframes spin{to{transform:rotate(360deg);}}
+        .spin{animation:spin 0.8s linear infinite;}
+
+        #processingOverlay{
+            position:absolute;inset:0;background:rgba(255,255,255,0.92);
+            display:none;flex-direction:column;align-items:center;justify-content:center;
+            border-radius:2rem;backdrop-filter:blur(4px);z-index:10;
+        }
+        #processingOverlay.show{display:flex;}
+
+        /* Doctor preview card in Quick Book */
+        @keyframes cardReveal {
+            from { opacity:0; transform:translateY(12px) scale(0.97); }
+            to   { opacity:1; transform:translateY(0) scale(1); }
+        }
+        #quickDoctorCard {
+            animation: cardReveal 0.4s cubic-bezier(.22,1,.36,1);
+        }
+        @keyframes selectPulse {
+            0%   { box-shadow: 0 0 0 0 rgba(5,150,105,0.4); border-color: #059669; }
+            70%  { box-shadow: 0 0 0 8px rgba(5,150,105,0); border-color: #059669; }
+            100% { box-shadow: 0 0 0 0 rgba(5,150,105,0); }
+        }
+        .select-highlight {
+            animation: selectPulse 0.7s ease-out;
+            border-color: #059669 !important;
+        }
+        @keyframes badgePop {
+            0%   { transform:scale(0.6); opacity:0; }
+            70%  { transform:scale(1.1); }
+            100% { transform:scale(1); opacity:1; }
+        }
+        .badge-pop { animation: badgePop 0.4s cubic-bezier(.22,1,.36,1) forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+<!-- NAVBAR -->
+<nav class="fixed w-full z-50 glass">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+        <a href="#" class="flex items-center gap-2 group">
+            <div class="w-10 h-10 bg-emerald-600 rounded-xl flex items-center justify-center text-white font-bold text-xl group-hover:rotate-12 transition-transform">E</div>
+            <span class="text-xl font-extrabold tracking-tight">Evergreen <span class="text-emerald-600">Hospital</span></span>
+        </a>
+        <div class="hidden lg:flex gap-8 font-semibold text-slate-600">
+            <a href="#home" class="hover:text-emerald-600 transition">Home</a>
+            <a href="#departments" class="hover:text-emerald-600 transition">Departments</a>
+            <a href="#doctors" class="hover:text-emerald-600 transition">Our Specialists</a>
+            <a href="#book" class="hover:text-emerald-600 transition">Book Appointment</a>
+        </div>
+        <button onclick="scrollToDoctors()" class="bg-emerald-600 text-white px-6 py-2.5 rounded-full font-bold shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition-all">Book Now</button>
+    </div>
+</nav>
+
+<!-- HERO -->
+<section id="home" class="hero-gradient min-h-screen flex items-center pt-20 px-6">
+    <div class="max-w-7xl mx-auto grid lg:grid-cols-2 items-center gap-16">
+        <div class="space-y-8">
+            <div class="inline-flex items-center gap-2 bg-white/80 border border-emerald-100 px-4 py-2 rounded-full shadow-sm">
+                <span class="relative flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span></span>
+                <span class="text-xs font-bold uppercase tracking-widest text-emerald-800">NABH Accredited Excellence</span>
+            </div>
+            <h1 class="text-5xl md:text-7xl font-extrabold text-slate-900 leading-[1.1]">Your Health,<br><span class="text-emerald-600">Our Priority.</span></h1>
+            <p class="text-xl text-slate-600 max-w-lg leading-relaxed">Experience world-class healthcare with India's leading specialists and cutting-edge technology designed for your comfort.</p>
+            <div class="flex flex-wrap gap-4">
+                <button onclick="scrollToDoctors()" class="px-10 py-4 bg-emerald-600 text-white rounded-2xl font-bold shadow-2xl shadow-emerald-200 hover:bg-emerald-700 hover:-translate-y-1 transition-all">Find a Specialist</button>
+                <button class="px-10 py-4 bg-white text-slate-700 border border-slate-200 rounded-2xl font-bold hover:bg-slate-50 transition-all flex items-center gap-2"><i class="fa-solid fa-play-circle text-emerald-600"></i> Virtual Tour</button>
+            </div>
+            <div class="flex items-center gap-6 pt-4">
+                <div class="flex -space-x-4">
+                    <img class="w-12 h-12 rounded-full border-4 border-white" src="https://i.pravatar.cc/100?u=1" alt="">
+                    <img class="w-12 h-12 rounded-full border-4 border-white" src="https://i.pravatar.cc/100?u=2" alt="">
+                    <img class="w-12 h-12 rounded-full border-4 border-white" src="https://i.pravatar.cc/100?u=3" alt="">
+                </div>
+                <p class="text-sm font-medium text-slate-500">Joined by <span class="text-slate-900 font-bold">10k+</span> happy patients</p>
+            </div>
+        </div>
+        <div class="hidden lg:block relative">
+            <div class="absolute -top-10 -left-10 w-40 h-40 bg-emerald-100 rounded-full blur-3xl opacity-50"></div>
+            <img src="https://images.unsplash.com/photo-1551076805-e1869033e561?auto=format&fit=crop&q=80&w=1000" class="rounded-[3rem] shadow-2xl float-anim relative z-10 border-8 border-white">
+            <div class="absolute -bottom-6 -right-6 glass p-6 rounded-3xl shadow-xl z-20">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-emerald-500 rounded-full flex items-center justify-center text-white"><i class="fa-solid fa-phone-volume"></i></div>
+                    <div><p class="text-xs text-slate-500 font-bold">24/7 Helpline</p><p class="text-lg font-extrabold text-slate-900">1800-200-2026</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- DEPARTMENTS -->
+<section id="departments" class="py-24 max-w-7xl mx-auto px-6">
+    <div class="text-center max-w-2xl mx-auto mb-16">
+        <h2 class="text-4xl font-extrabold text-slate-900">Expert Departments</h2>
+        <div class="w-20 h-1.5 bg-emerald-500 mx-auto mt-4 rounded-full"></div>
+        <p class="text-slate-500 mt-6">Specialized care centers equipped with the latest medical advancements.</p>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6" id="deptsGrid"></div>
+</section>
+
+<!-- DOCTORS -->
+<section id="doctors" class="py-24 bg-slate-900 text-white rounded-[4rem] mx-4 mb-12">
+    <div class="max-w-7xl mx-auto px-6">
+        <div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-8">
+            <div class="max-w-xl">
+                <h2 class="text-4xl font-extrabold">Meet Our Specialists</h2>
+                <p class="text-slate-400 mt-4 text-lg">World-class doctors with decades of expertise. Select a department to find your match.</p>
+            </div>
+            <div class="flex gap-3 flex-wrap w-full md:w-auto">
+                <button onclick="filterDocs('All',this)" class="filter-btn active whitespace-nowrap px-5 py-2.5 rounded-full bg-white/10 font-bold text-sm">All Experts</button>
+                <button onclick="filterDocs('General Health',this)" class="filter-btn whitespace-nowrap px-5 py-2.5 rounded-full bg-white/5 font-bold text-sm">General</button>
+                <button onclick="filterDocs('Pediatrics',this)" class="filter-btn whitespace-nowrap px-5 py-2.5 rounded-full bg-white/5 font-bold text-sm">Pediatrics</button>
+                <button onclick="filterDocs('Oncology',this)" class="filter-btn whitespace-nowrap px-5 py-2.5 rounded-full bg-white/5 font-bold text-sm">Oncology</button>
+                <button onclick="filterDocs('Ophthalmology',this)" class="filter-btn whitespace-nowrap px-5 py-2.5 rounded-full bg-white/5 font-bold text-sm">Ophthalmology</button>
+                <button onclick="filterDocs('Radiology',this)" class="filter-btn whitespace-nowrap px-5 py-2.5 rounded-full bg-white/5 font-bold text-sm">Radiology</button>
+                <button onclick="filterDocs('Dentistry',this)" class="filter-btn whitespace-nowrap px-5 py-2.5 rounded-full bg-white/5 font-bold text-sm">Dentistry</button>
+                <button onclick="filterDocs('Psychiatry',this)" class="filter-btn whitespace-nowrap px-5 py-2.5 rounded-full bg-white/5 font-bold text-sm">Psychiatry</button>
+                <button onclick="filterDocs('Ayurveda',this)" class="filter-btn whitespace-nowrap px-5 py-2.5 rounded-full bg-white/5 font-bold text-sm">Ayurveda</button>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+            <div class="bg-white/5 rounded-2xl p-5 text-center border border-white/5"><div class="text-3xl font-black text-emerald-400">16</div><div class="text-slate-400 text-sm mt-1">Specialists</div></div>
+            <div class="bg-white/5 rounded-2xl p-5 text-center border border-white/5"><div class="text-3xl font-black text-emerald-400">8</div><div class="text-slate-400 text-sm mt-1">Departments</div></div>
+            <div class="bg-white/5 rounded-2xl p-5 text-center border border-white/5"><div class="text-3xl font-black text-emerald-400">4.8★</div><div class="text-slate-400 text-sm mt-1">Avg Rating</div></div>
+            <div class="bg-white/5 rounded-2xl p-5 text-center border border-white/5"><div class="text-3xl font-black text-emerald-400">10k+</div><div class="text-slate-400 text-sm mt-1">Patients Served</div></div>
+        </div>
+        <div id="doctorsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+        <div id="noResults" class="hidden text-center py-20 text-slate-400">
+            <i class="fa-solid fa-user-doctor text-5xl mb-4 opacity-20"></i>
+            <p class="text-lg font-semibold">No specialists found.</p>
+        </div>
+    </div>
+</section>
+
+<!-- BOOK APPOINTMENT SECTION -->
+<section id="book" class="py-24 px-6 max-w-7xl mx-auto">
+    <div class="text-center max-w-2xl mx-auto mb-16">
+        <h2 class="text-4xl font-extrabold text-slate-900">Book an Appointment</h2>
+        <div class="w-20 h-1.5 bg-emerald-500 mx-auto mt-4 rounded-full"></div>
+        <p class="text-slate-500 mt-6">Choose your doctor, pick a slot, and pay securely — all in under 2 minutes.</p>
+    </div>
+    <div class="grid lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-1 space-y-5">
+            <div class="bg-emerald-600 text-white p-8 rounded-3xl">
+                <i class="fa-solid fa-shield-heart text-4xl mb-4 opacity-80"></i>
+                <h3 class="text-xl font-extrabold mb-3">Why Book Online?</h3>
+                <ul class="space-y-3 text-emerald-100 text-sm">
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle text-emerald-300"></i> Instant confirmation & e-receipt</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle text-emerald-300"></i> Zero waiting — choose your slot</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle text-emerald-300"></i> Secure UPI / QR payment</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle text-emerald-300"></i> Free cancellation up to 4 hrs</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check-circle text-emerald-300"></i> SMS & WhatsApp reminders</li>
+                </ul>
+            </div>
+            <div class="bg-white p-6 rounded-3xl border border-slate-100 space-y-4">
+                <h4 class="font-extrabold text-slate-800">Need Help?</h4>
+                <div class="flex items-center gap-3 text-slate-600 text-sm"><i class="fa-solid fa-phone text-emerald-500 w-5"></i> 1800-200-2026 (Toll Free)</div>
+                <div class="flex items-center gap-3 text-slate-600 text-sm"><i class="fa-brands fa-whatsapp text-emerald-500 w-5"></i> WhatsApp: +91 98765 43210</div>
+                <div class="flex items-center gap-3 text-slate-600 text-sm"><i class="fa-solid fa-envelope text-emerald-500 w-5"></i> care@evergreen.com</div>
+            </div>
+        </div>
+        <div class="lg:col-span-2 bg-white rounded-3xl border border-slate-100 p-10 shadow-xl shadow-slate-100">
+            <h3 class="text-2xl font-extrabold text-slate-900 mb-2">Quick Book</h3>
+            <p class="text-slate-400 text-sm mb-8">Select a specialist below — or pick one from the doctors section above.</p>
+            <div class="space-y-6">
+
+                <!-- Doctor selector dropdown -->
+                <div>
+                    <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Select Doctor</label>
+                    <select id="quickDoctor" class="inp" onchange="updateQuickFee(false)">
+                        <option value="">— Choose a specialist —</option>
+                    </select>
+                </div>
+
+                <!-- ── Auto-populated doctor preview card ── -->
+                <div id="quickDoctorCard" class="hidden">
+                    <div class="relative bg-gradient-to-br from-slate-50 to-emerald-50 border-2 border-emerald-200 rounded-2xl p-5 overflow-hidden">
+                        <!-- subtle bg icon -->
+                        <i id="qcBgIcon" class="fa-solid fa-stethoscope absolute -right-4 -bottom-4 text-7xl text-emerald-100 pointer-events-none select-none"></i>
+
+                        <div class="flex items-center gap-4 relative z-10">
+                            <!-- avatar -->
+                            <div id="qcAvatar" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg flex-shrink-0">
+                                <i id="qcIcon" class="fa-solid fa-stethoscope text-white text-2xl"></i>
+                            </div>
+
+                            <!-- info -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+                                    <span id="qcDept" class="text-xs font-black uppercase tracking-widest text-emerald-600"></span>
+                                    <span id="qcAvailBadge" class="badge badge-pop"></span>
+                                </div>
+                                <h4 id="qcName" class="text-lg font-extrabold text-slate-900 leading-tight"></h4>
+                                <p id="qcEdu" class="text-xs text-slate-500 mt-0.5 truncate"></p>
+                                <div class="flex items-center gap-3 mt-2">
+                                    <span id="qcRating" class="flex items-center gap-1 text-sm font-bold text-slate-700"></span>
+                                    <span class="w-px h-3 bg-slate-300"></span>
+                                    <span id="qcExp" class="text-sm font-semibold text-slate-500"></span>
+                                </div>
+                            </div>
+
+                            <!-- fee -->
+                            <div class="text-right flex-shrink-0">
+                                <p class="text-xs font-black uppercase tracking-widest text-slate-400 mb-0.5">Fee</p>
+                                <p id="qcFee" class="text-2xl font-black text-emerald-600"></p>
+                                <p class="text-xs text-slate-400">per visit</p>
+                            </div>
+                        </div>
+
+                        <!-- "auto-selected" chip -->
+                        <div id="qcAutoChip" class="hidden mt-3 relative z-10">
+                            <span class="inline-flex items-center gap-1.5 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full badge-pop">
+                                <i class="fa-solid fa-check text-xs"></i> Auto-selected from Specialists
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Your Name</label>
+                        <input type="text" id="quickName" placeholder="Full name" class="inp">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Mobile Number</label>
+                        <input type="tel" id="quickPhone" placeholder="+91 XXXXX XXXXX" class="inp">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Preferred Date</label>
+                    <input type="date" id="quickDate" class="inp">
+                </div>
+                <button onclick="quickBookNow()" class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-lg shadow-lg shadow-emerald-200 transition-all hover:-translate-y-0.5">
+                    <i class="fa-solid fa-calendar-check mr-2"></i> Proceed to Book &amp; Pay
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- TESTIMONIAL -->
+<section class="py-20 px-6 max-w-5xl mx-auto text-center">
+    <div class="bg-emerald-50 p-12 rounded-[3rem] border border-emerald-100">
+        <i class="fa-solid fa-quote-left text-4xl text-emerald-200 mb-6"></i>
+        <p class="text-2xl font-semibold text-slate-700 italic">"The care I received at Evergreen was exceptional. The digital booking was seamless, and Dr. Mehta was incredibly thorough."</p>
+        <div class="mt-8"><p class="font-bold text-slate-900">Sarah Jenkins</p><p class="text-emerald-600 text-sm">Recovered Patient</p></div>
+    </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-slate-950 text-slate-400 py-20 px-6">
+    <div class="max-w-7xl mx-auto grid md:grid-cols-4 gap-12">
+        <div class="col-span-2">
+            <div class="flex items-center gap-2 mb-6">
+                <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center text-white font-bold">E</div>
+                <span class="text-white font-bold text-xl uppercase tracking-tighter">Evergreen Hospital</span>
+            </div>
+            <p class="max-w-sm mb-8 leading-relaxed">Providing high-quality medical care with compassion and integrity.</p>
+            <div class="flex gap-4">
+                <a href="#" class="w-10 h-10 rounded-full bg-slate-900 flex items-center justify-center hover:bg-emerald-600 transition-colors"><i class="fa-brands fa-linkedin-in text-white"></i></a>
+                <a href="#" class="w-10 h-10 rounded-full bg-slate-900 flex items-center justify-center hover:bg-emerald-600 transition-colors"><i class="fa-brands fa-instagram text-white"></i></a>
+            </div>
+        </div>
+        <div>
+            <h4 class="text-white font-bold mb-6">Contact Us</h4>
+            <ul class="space-y-4 text-sm">
+                <li><i class="fa-solid fa-location-dot mr-2 text-emerald-500"></i> New Delhi, India</li>
+                <li><i class="fa-solid fa-phone mr-2 text-emerald-500"></i> 1800-200-2026</li>
+                <li><i class="fa-solid fa-envelope mr-2 text-emerald-500"></i> care@evergreen.com</li>
+            </ul>
+        </div>
+        <div>
+            <h4 class="text-white font-bold mb-6">Quick Links</h4>
+            <ul class="space-y-4 text-sm">
+                <li><a href="#book" class="hover:text-emerald-500">Book Appointment</a></li>
+                <li><a href="#" class="hover:text-emerald-500">Emergency 24/7</a></li>
+                <li><a href="#" class="hover:text-emerald-500">Careers</a></li>
+            </ul>
+        </div>
+    </div>
+</footer>
+
+<!-- ═══ BOOKING MODAL ═══ -->
+<div id="bookingOverlay" onclick="overlayClose(event)">
+<div id="bookingModal" class="bg-white rounded-[2rem] w-full max-w-lg shadow-2xl overflow-hidden relative" style="max-height:92vh;overflow-y:auto;">
+
+    <!-- Processing Overlay -->
+    <div id="processingOverlay">
+        <div class="w-16 h-16 border-4 border-emerald-200 border-t-emerald-600 rounded-full spin mb-4"></div>
+        <p class="font-bold text-slate-700">Processing payment…</p>
+        <p class="text-slate-400 text-sm mt-1">Please do not close this window</p>
+    </div>
+
+    <!-- Header -->
+    <div class="bg-gradient-to-br from-emerald-600 to-teal-700 p-8 text-white relative">
+        <button onclick="closeModal()" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition"><i class="fa-solid fa-xmark text-white"></i></button>
+        <div class="flex items-center gap-3 mb-1">
+            <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center"><i class="fa-solid fa-calendar-plus text-white"></i></div>
+            <div>
+                <p class="text-emerald-200 text-xs font-bold uppercase tracking-widest">Evergreen Hospital</p>
+                <h2 class="text-xl font-extrabold" id="modalTitle">Book Appointment</h2>
+            </div>
+        </div>
+        <p class="text-emerald-200 text-sm mt-1" id="modalSubtitle">Complete in 4 easy steps</p>
+        <div class="flex items-center mt-6 gap-1">
+            <div class="step-dot active" id="sd1">1</div>
+            <div class="step-line" id="sl1"></div>
+            <div class="step-dot" id="sd2">2</div>
+            <div class="step-line" id="sl2"></div>
+            <div class="step-dot" id="sd3">3</div>
+            <div class="step-line" id="sl3"></div>
+            <div class="step-dot" id="sd4">4</div>
+        </div>
+        <div class="flex justify-between text-xs text-emerald-200 mt-1 font-bold">
+            <span>Patient</span><span>Schedule</span><span>Payment</span><span>Done</span>
+        </div>
+    </div>
+
+    <!-- Steps -->
+    <div class="p-8">
+
+        <!-- STEP 1 -->
+        <div id="step1">
+            <h3 class="text-lg font-extrabold text-slate-800 mb-6">Patient Information</h3>
+            <div class="flex items-center gap-4 bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100">
+                <div class="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center"><i class="fa-solid fa-user-doctor text-emerald-600 text-xl"></i></div>
+                <div>
+                    <p class="font-extrabold text-slate-900" id="s1DocName">—</p>
+                    <p class="text-xs text-slate-500" id="s1DocDept">—</p>
+                </div>
+                <div class="ml-auto text-right">
+                    <p class="text-xs text-slate-400 font-bold">Fee</p>
+                    <p class="text-xl font-black text-emerald-600" id="s1Fee">₹0</p>
+                </div>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-1.5">Full Name *</label>
+                    <input type="text" id="patName" class="inp" placeholder="e.g. Rahul Sharma">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-1.5">Age *</label>
+                        <input type="number" id="patAge" class="inp" placeholder="Years" min="1" max="120">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-1.5">Gender *</label>
+                        <select id="patGender" class="inp"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-1.5">Mobile Number *</label>
+                    <input type="tel" id="patPhone" class="inp" placeholder="+91 98765 43210">
+                </div>
+                <div>
+                    <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-1.5">Reason / Symptoms <span class="text-slate-300">(optional)</span></label>
+                    <textarea id="patReason" class="inp resize-none" rows="2" placeholder="Brief description of your concern..."></textarea>
+                </div>
+            </div>
+            <button onclick="goStep(2)" class="w-full mt-6 py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl transition">Next: Choose Schedule <i class="fa-solid fa-arrow-right ml-1"></i></button>
+        </div>
+
+        <!-- STEP 2 -->
+        <div id="step2" class="hidden">
+            <h3 class="text-lg font-extrabold text-slate-800 mb-6">Choose Your Schedule</h3>
+            <div class="mb-5">
+                <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Select Date</label>
+                <input type="date" id="apptDate" class="inp" onchange="renderSlots()">
+            </div>
+            <div>
+                <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-3">Available Slots</label>
+                <p class="text-xs font-bold text-slate-400 mb-2">🌅 Morning</p>
+                <div id="morningSlots" class="flex flex-wrap gap-2 mb-4"></div>
+                <p class="text-xs font-bold text-slate-400 mb-2">☀️ Afternoon</p>
+                <div id="afternoonSlots" class="flex flex-wrap gap-2 mb-4"></div>
+                <p class="text-xs font-bold text-slate-400 mb-2">🌙 Evening</p>
+                <div id="eveningSlots" class="flex flex-wrap gap-2"></div>
+                <p id="slotHint" class="text-xs text-slate-400 mt-4 text-center">← Select a date above to see available slots</p>
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button onclick="goStep(1)" class="flex-1 py-4 border-2 border-slate-200 hover:border-slate-300 text-slate-600 font-bold rounded-2xl transition"><i class="fa-solid fa-arrow-left mr-1"></i> Back</button>
+                <button onclick="goStep(3)" class="flex-[2] py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl transition">Next: Payment <i class="fa-solid fa-arrow-right ml-1"></i></button>
+            </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div id="step3" class="hidden">
+            <h3 class="text-lg font-extrabold text-slate-800 mb-2">Secure Payment</h3>
+            <p class="text-slate-400 text-sm mb-6">Pay via UPI to confirm your appointment instantly.</p>
+
+            <!-- Order Summary -->
+            <div class="bg-slate-50 rounded-2xl p-5 mb-6 border border-slate-100 space-y-2 text-sm">
+                <div class="flex justify-between"><span class="text-slate-500">Doctor</span><span class="font-bold text-slate-800" id="p3Doc">—</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Date &amp; Time</span><span class="font-bold text-slate-800" id="p3DateTime">—</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Patient</span><span class="font-bold text-slate-800" id="p3Patient">—</span></div>
+                <div class="border-t border-slate-200 pt-2 flex justify-between"><span class="font-bold text-slate-700">Total</span><span class="text-xl font-black text-emerald-600" id="p3Total">₹0</span></div>
+            </div>
+
+            <!-- UPI Options -->
+            <p class="text-xs font-black uppercase tracking-widest text-slate-500 mb-3">Pay With UPI</p>
+            <div class="space-y-3 mb-5">
+                <div class="upi-opt selected" onclick="selectUPI(this,'gpay')" data-id="gpay">
+                    <div class="w-10 h-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center shadow-sm text-xs font-black"><span class="text-blue-600">G</span><span class="text-red-500">P</span></div>
+                    <div><p class="font-bold text-slate-800 text-sm">Google Pay</p><p class="text-xs text-slate-400">Scan QR &amp; Pay instantly</p></div>
+                    <div class="ml-auto w-5 h-5 rounded-full border-2 border-emerald-600 flex items-center justify-center" id="radio-gpay"><div class="w-2.5 h-2.5 rounded-full bg-emerald-600"></div></div>
+                </div>
+                <div class="upi-opt" onclick="selectUPI(this,'phonepe')" data-id="phonepe">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-sm"><i class="fa-solid fa-p text-white text-sm"></i></div>
+                    <div><p class="font-bold text-slate-800 text-sm">PhonePe</p><p class="text-xs text-slate-400">UPI wallet payment</p></div>
+                    <div class="ml-auto w-5 h-5 rounded-full border-2 border-slate-300" id="radio-phonepe"></div>
+                </div>
+                <div class="upi-opt" onclick="selectUPI(this,'paytm')" data-id="paytm">
+                    <div class="w-10 h-10 rounded-xl bg-sky-500 flex items-center justify-center shadow-sm"><span class="text-white font-black text-sm">P</span></div>
+                    <div><p class="font-bold text-slate-800 text-sm">Paytm</p><p class="text-xs text-slate-400">Paytm UPI / wallet</p></div>
+                    <div class="ml-auto w-5 h-5 rounded-full border-2 border-slate-300" id="radio-paytm"></div>
+                </div>
+                <div class="upi-opt" onclick="selectUPI(this,'upiid')" data-id="upiid">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shadow-sm"><i class="fa-solid fa-at text-emerald-600"></i></div>
+                    <div><p class="font-bold text-slate-800 text-sm">Enter UPI ID</p><p class="text-xs text-slate-400">Any UPI VPA</p></div>
+                    <div class="ml-auto w-5 h-5 rounded-full border-2 border-slate-300" id="radio-upiid"></div>
+                </div>
+            </div>
+
+            <!-- QR Code -->
+            <div id="qrArea" class="text-center mb-5">
+                <div class="inline-block bg-slate-50 border-2 border-dashed border-emerald-200 rounded-2xl p-5 qr-shimmer">
+                    <svg width="130" height="130" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="130" height="130" fill="white" rx="10"/>
+                        <rect x="8" y="8" width="42" height="42" rx="5" fill="#1e293b"/>
+                        <rect x="14" y="14" width="30" height="30" rx="3" fill="white"/>
+                        <rect x="20" y="20" width="18" height="18" rx="2" fill="#1e293b"/>
+                        <rect x="80" y="8" width="42" height="42" rx="5" fill="#1e293b"/>
+                        <rect x="86" y="14" width="30" height="30" rx="3" fill="white"/>
+                        <rect x="92" y="20" width="18" height="18" rx="2" fill="#1e293b"/>
+                        <rect x="8" y="80" width="42" height="42" rx="5" fill="#1e293b"/>
+                        <rect x="14" y="86" width="30" height="30" rx="3" fill="white"/>
+                        <rect x="20" y="92" width="18" height="18" rx="2" fill="#1e293b"/>
+                        <rect x="60" y="8" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="60" y="22" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="60" y="36" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="8" y="60" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="22" y="60" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="36" y="60" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="60" y="60" width="8" height="8" fill="#059669" rx="1"/>
+                        <rect x="74" y="60" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="88" y="60" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="102" y="60" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="116" y="60" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="60" y="74" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="74" y="80" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="88" y="88" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="102" y="74" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="116" y="88" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="74" y="96" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="60" y="104" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="102" y="104" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="116" y="102" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="88" y="116" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="60" y="116" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="48" y="8" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="48" y="48" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="48" y="60" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="48" y="74" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="48" y="88" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="36" y="96" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="22" y="74" width="8" height="8" fill="#1e293b" rx="1"/>
+                        <rect x="8" y="88" width="8" height="8" fill="#1e293b" rx="1"/>
+                    </svg>
+                    <p class="text-xs font-bold text-emerald-700 mt-2">UPI ID: care@evergreen</p>
+                </div>
+                <p class="text-xs text-slate-400 mt-2">Scan with any UPI app &nbsp;·&nbsp; <strong class="text-slate-600">care@evergreen</strong></p>
+            </div>
+
+            <!-- UPI ID Input -->
+            <div id="upiIdInput" class="hidden mb-5">
+                <label class="block text-xs font-black uppercase tracking-widest text-slate-500 mb-2">Your UPI ID</label>
+                <input type="text" id="upiIdVal" class="inp" placeholder="yourname@upi">
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="goStep(2)" class="flex-1 py-4 border-2 border-slate-200 hover:border-slate-300 text-slate-600 font-bold rounded-2xl transition"><i class="fa-solid fa-arrow-left mr-1"></i> Back</button>
+                <button onclick="processPayment()" class="flex-[2] py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-lock text-sm"></i> Pay &amp; Confirm
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 text-center mt-3 flex items-center justify-center gap-1.5"><i class="fa-solid fa-shield-halved text-emerald-500"></i> 256-bit SSL encrypted · PCI DSS compliant</p>
+        </div>
+
+        <!-- STEP 4 -->
+        <div id="step4" class="hidden text-center py-4">
+            <div class="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-5 success-icon">
+                <i class="fa-solid fa-circle-check text-5xl text-emerald-500"></i>
+            </div>
+            <h3 class="text-2xl font-extrabold text-slate-900 mb-2">Booking Confirmed! 🎉</h3>
+            <p class="text-slate-500 mb-6">Your appointment is confirmed. A confirmation has been sent to your mobile.</p>
+            <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-6 text-left space-y-3 mb-6 text-sm">
+                <div class="flex justify-between"><span class="text-slate-500">Booking ID</span><span class="font-black text-slate-800" id="c4BookingId">—</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Doctor</span><span class="font-bold text-slate-800" id="c4Doc">—</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Date &amp; Time</span><span class="font-bold text-slate-800" id="c4DateTime">—</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Patient</span><span class="font-bold text-slate-800" id="c4Patient">—</span></div>
+                <div class="flex justify-between border-t border-emerald-200 pt-3"><span class="font-bold text-slate-700">Paid</span><span class="font-black text-emerald-600" id="c4Total">₹0</span></div>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="closeModal()" class="flex-1 py-3 border-2 border-slate-200 hover:border-slate-300 text-slate-600 font-bold rounded-2xl transition text-sm">Close</button>
+                <button onclick="printReceipt()" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl transition text-sm"><i class="fa-solid fa-download mr-1"></i> Receipt</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+</div>
+
+<script>
+const doctors = [
+    {name:"Dr. Arjun Mehta",    dept:"General Health",  edu:"MBBS, MD — Internal Medicine",      fee:800,  exp:14,rating:4.9,available:true, icon:"fa-stethoscope"},
+    {name:"Dr. Kavya Reddy",    dept:"General Health",  edu:"MBBS, MD — Family Medicine",         fee:700,  exp:9, rating:4.7,available:true, icon:"fa-stethoscope"},
+    {name:"Dr. Priya Iyer",     dept:"Pediatrics",      edu:"MD, DCH — Neonatology",              fee:600,  exp:11,rating:4.8,available:true, icon:"fa-baby"},
+    {name:"Dr. Rohan Pillai",   dept:"Pediatrics",      edu:"MBBS, MD — Child Development",       fee:650,  exp:8, rating:4.6,available:false,icon:"fa-baby"},
+    {name:"Dr. S. Venkat",      dept:"Oncology",        edu:"MS, MCh — Surgical Oncology",        fee:1500, exp:20,rating:4.9,available:true, icon:"fa-dna"},
+    {name:"Dr. Meena Krishnan", dept:"Oncology",        edu:"MD — Medical Oncology",              fee:1400, exp:16,rating:4.8,available:false,icon:"fa-dna"},
+    {name:"Dr. Ritu Agarwal",   dept:"Ophthalmology",   edu:"MS Ophthalmology, FRCS",             fee:900,  exp:13,rating:4.8,available:true, icon:"fa-eye"},
+    {name:"Dr. Nikhil Bose",    dept:"Ophthalmology",   edu:"MBBS, MS — Retina & Vitreous",       fee:1100, exp:17,rating:4.9,available:true, icon:"fa-eye"},
+    {name:"Dr. Sameer Gupta",   dept:"Radiology",       edu:"MD Radiology, FRCR",                 fee:1000, exp:15,rating:4.7,available:true, icon:"fa-x-ray"},
+    {name:"Dr. Anjali Sinha",   dept:"Radiology",       edu:"MD — Interventional Radiology",      fee:1200, exp:12,rating:4.8,available:false,icon:"fa-x-ray"},
+    {name:"Dr. Ankit Sharma",   dept:"Dentistry",       edu:"BDS, MDS — Orthodontics",            fee:500,  exp:10,rating:4.7,available:true, icon:"fa-tooth"},
+    {name:"Dr. Sneha Kapoor",   dept:"Dentistry",       edu:"BDS, MDS — Prosthodontics",          fee:550,  exp:7, rating:4.6,available:true, icon:"fa-tooth"},
+    {name:"Dr. Alok Nath",      dept:"Psychiatry",      edu:"MD Psychiatry, DPM",                 fee:1200, exp:18,rating:4.9,available:true, icon:"fa-brain"},
+    {name:"Dr. Deepa Varma",    dept:"Psychiatry",      edu:"MD — Child & Adolescent Psych",      fee:1100, exp:12,rating:4.8,available:false,icon:"fa-brain"},
+    {name:"Dr. Suresh Nair",    dept:"Ayurveda",        edu:"BAMS, MD — Kayachikitsa",            fee:400,  exp:20,rating:4.8,available:true, icon:"fa-leaf"},
+    {name:"Dr. Lakshmi Devi",   dept:"Ayurveda",        edu:"BAMS, PhD — Panchakarma",            fee:450,  exp:15,rating:4.7,available:true, icon:"fa-leaf"},
+];
+
+const depts=[
+    {name:"General Health",icon:"fa-stethoscope"},{name:"Pediatrics",icon:"fa-baby"},
+    {name:"Oncology",icon:"fa-dna"},{name:"Ophthalmology",icon:"fa-eye"},
+    {name:"Radiology",icon:"fa-x-ray"},{name:"Dentistry",icon:"fa-tooth"},
+    {name:"Psychiatry",icon:"fa-brain"},{name:"Ayurveda",icon:"fa-leaf"},
+];
+
+let booking={doctor:null,slot:null};
+let selectedUPI='gpay';
+
+/* Departments */
+const dg=document.getElementById('deptsGrid');
+depts.forEach(d=>{
+    dg.innerHTML+=`<div onclick="filterDocs('${d.name}',null)" class="card-hover group bg-white p-8 rounded-[2rem] border border-slate-100 cursor-pointer text-center transition-all">
+        <div class="w-16 h-16 bg-slate-50 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4 group-hover:bg-emerald-600 group-hover:text-white transition-all duration-300"><i class="fa-solid ${d.icon} text-2xl"></i></div>
+        <h4 class="font-bold text-slate-800 group-hover:text-emerald-700 transition-colors">${d.name}</h4>
+    </div>`;
+});
+
+/* Doctors */
+function renderDoctors(list){
+    const grid=document.getElementById('doctorsGrid');
+    const no=document.getElementById('noResults');
+    if(!list.length){grid.innerHTML='';no.classList.remove('hidden');return;}
+    no.classList.add('hidden');
+    grid.innerHTML=list.map(doc=>`
+    <div class="doc-card bg-white/5 border border-white/10 rounded-3xl p-6 group cursor-default">
+        <div class="flex items-start justify-between mb-5">
+            <div class="doc-avatar w-14 h-14 rounded-2xl flex items-center justify-center">
+                <i class="fa-solid ${doc.icon} text-2xl text-emerald-700 group-hover:text-white transition-colors"></i>
+            </div>
+            <span class="badge ${doc.available?'badge-available':'badge-busy'}">
+                <span class="w-1.5 h-1.5 rounded-full ${doc.available?'bg-emerald-500':'bg-amber-500'} inline-block"></span>
+                ${doc.available?'Available':'Busy'}
+            </span>
+        </div>
+        <div class="text-emerald-400 group-hover:text-emerald-300 text-xs font-black uppercase tracking-widest mb-1">${doc.dept}</div>
+        <h3 class="text-lg font-extrabold leading-tight text-white transition-colors mb-1">${doc.name}</h3>
+        <p class="text-slate-400 group-hover:text-slate-300 text-xs leading-snug mb-4">${doc.edu}</p>
+        <div class="flex items-center gap-4 text-sm mb-5">
+            <div class="flex items-center gap-1"><i class="fa-solid fa-star text-amber-400 text-xs"></i><span class="font-bold text-white">${doc.rating}</span></div>
+            <div class="w-px h-4 bg-white/20"></div>
+            <div class="flex items-center gap-1 text-slate-400 group-hover:text-slate-300"><i class="fa-solid fa-briefcase-medical text-xs"></i><span class="font-semibold">${doc.exp} yrs</span></div>
+        </div>
+        <div class="flex justify-between items-center pt-4 border-t border-white/10 group-hover:border-emerald-500/30 transition-colors">
+            <div><span class="block text-xs text-slate-500 font-bold uppercase">Fee</span><span class="text-xl font-black text-white">₹${doc.fee}</span></div>
+            <button onclick="initiateBooking('${doc.name}')"
+                class="px-5 py-2.5 ${doc.available?'bg-emerald-600 hover:bg-emerald-500':'bg-slate-600 hover:bg-slate-500'} text-white text-sm font-bold rounded-xl transition shadow-lg">
+                ${doc.available?'Book Now':'Waitlist'}
+            </button>
+        </div>
+    </div>`).join('');
+}
+
+function filterDocs(dept,btn){
+    if(btn){document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+    renderDoctors(dept==='All'?doctors:doctors.filter(d=>d.dept===dept));
+    if(dept!=='All')document.getElementById('doctors').scrollIntoView({behavior:'smooth'});
+}
+
+/* Quick booking section — populate dropdown */
+const qs=document.getElementById('quickDoctor');
+doctors.forEach(d=>{
+    const o=document.createElement('option');
+    o.value=d.name;
+    o.text=`${d.name} — ${d.dept} (₹${d.fee})`;
+    qs.appendChild(o);
+});
+const today=new Date().toISOString().split('T')[0];
+document.getElementById('quickDate').min=today;
+document.getElementById('apptDate').min=today;
+
+function updateQuickFee(autoSelected){
+    const n=document.getElementById('quickDoctor').value;
+    const d=doctors.find(x=>x.name===n);
+    const card=document.getElementById('quickDoctorCard');
+    const chip=document.getElementById('qcAutoChip');
+    if(d){
+        // Populate card fields
+        document.getElementById('qcName').textContent=d.name;
+        document.getElementById('qcDept').textContent=d.dept;
+        document.getElementById('qcEdu').textContent=d.edu;
+        document.getElementById('qcFee').textContent=`₹${d.fee}`;
+        document.getElementById('qcRating').innerHTML=`<i class="fa-solid fa-star text-amber-400 text-xs"></i> ${d.rating}`;
+        document.getElementById('qcExp').textContent=`${d.exp} yrs exp`;
+        document.getElementById('qcIcon').className=`fa-solid ${d.icon} text-white text-2xl`;
+        document.getElementById('qcBgIcon').className=`fa-solid ${d.icon} absolute -right-4 -bottom-4 text-7xl text-emerald-100 pointer-events-none select-none`;
+        const badge=document.getElementById('qcAvailBadge');
+        badge.className=`badge badge-pop ${d.available?'badge-available':'badge-busy'}`;
+        badge.innerHTML=`<span class="w-1.5 h-1.5 rounded-full ${d.available?'bg-emerald-500':'bg-amber-500'} inline-block"></span> ${d.available?'Available':'Busy'}`;
+        // Show/hide auto-selected chip
+        if(autoSelected){ chip.classList.remove('hidden'); } else { chip.classList.add('hidden'); }
+        // Reveal card with fresh animation
+        card.classList.remove('hidden');
+        card.style.animation='none';
+        void card.offsetWidth;
+        card.style.animation='';
+    } else {
+        card.classList.add('hidden');
+    }
+}
+
+/* ─── Auto-select doctor in Quick Book when clicking Book Now ─── */
+function syncQuickBookDropdown(docName) {
+    const sel = document.getElementById('quickDoctor');
+    sel.value = docName;
+    updateQuickFee(true); // true = show "auto-selected" chip
+    // Pulse the dropdown border
+    sel.classList.remove('select-highlight');
+    void sel.offsetWidth;
+    sel.classList.add('select-highlight');
+    setTimeout(() => sel.classList.remove('select-highlight'), 800);
+    // Smooth scroll to the Book section so patient sees the selection
+    setTimeout(() => {
+        document.getElementById('book').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+}
+
+function quickBookNow(){
+    const name=document.getElementById('quickDoctor').value;
+    if(!name){alert('Please select a doctor.');return;}
+    const prefill={
+        name:document.getElementById('quickName').value.trim(),
+        phone:document.getElementById('quickPhone').value.trim(),
+        date:document.getElementById('quickDate').value
+    };
+    initiateBooking(name,prefill);
+}
+
+/* Modal */
+function initiateBooking(docName, prefill){
+    const doc=doctors.find(d=>d.name===docName);
+    if(!doc)return;
+    booking.doctor=doc;
+    booking.slot=null;
+
+    // ── Auto-select this doctor in the Quick Book section dropdown ──
+    syncQuickBookDropdown(docName);
+
+    // Populate modal Step 1 doctor info
+    document.getElementById('s1DocName').textContent=doc.name;
+    document.getElementById('s1DocDept').textContent=doc.dept+' · '+doc.edu;
+    document.getElementById('s1Fee').textContent=`₹${doc.fee}`;
+
+    // Pre-fill fields if provided (from Quick Book form)
+    if(prefill){
+        if(prefill.name)  document.getElementById('patName').value=prefill.name;
+        if(prefill.phone) document.getElementById('patPhone').value=prefill.phone;
+        if(prefill.date)  document.getElementById('apptDate').value=prefill.date;
+    }
+
+    showStep(1);
+    document.getElementById('bookingOverlay').classList.add('open');
+    document.body.style.overflow='hidden';
+}
+
+function closeModal(){
+    document.getElementById('bookingOverlay').classList.remove('open');
+    document.body.style.overflow='';
+}
+function overlayClose(e){if(e.target===document.getElementById('bookingOverlay'))closeModal();}
+
+function showStep(n){
+    [1,2,3,4].forEach(i=>{
+        document.getElementById('step'+i).classList.toggle('hidden',i!==n);
+        const dot=document.getElementById('sd'+i);
+        dot.classList.remove('done','active');
+        if(i<n){dot.classList.add('done');dot.innerHTML='<i class="fa-solid fa-check text-xs"></i>';}
+        else if(i===n){dot.classList.add('active');dot.textContent=i;}
+        else dot.textContent=i;
+        if(i<4)document.getElementById('sl'+i).classList.toggle('done',i<n);
+    });
+    const titles=['Patient Information','Choose Schedule','Secure Payment','Appointment Confirmed'];
+    document.getElementById('modalTitle').textContent=titles[n-1];
+}
+
+function goStep(n){
+    if(n===2){
+        const nm=document.getElementById('patName').value.trim();
+        const ph=document.getElementById('patPhone').value.trim();
+        const ag=document.getElementById('patAge').value;
+        const gn=document.getElementById('patGender').value;
+        if(!nm||!ph||!ag||!gn){alert('Please fill in all required fields (Name, Age, Gender, Mobile).');return;}
+    }
+    if(n===3){
+        if(!document.getElementById('apptDate').value){alert('Please select a date.');return;}
+        if(!booking.slot){alert('Please select a time slot.');return;}
+        document.getElementById('p3Doc').textContent=booking.doctor.name;
+        document.getElementById('p3DateTime').textContent=formatDate(document.getElementById('apptDate').value)+' · '+booking.slot;
+        document.getElementById('p3Patient').textContent=document.getElementById('patName').value;
+        document.getElementById('p3Total').textContent=`₹${booking.doctor.fee}`;
+    }
+    showStep(n);
+    // Auto-render slots when reaching step 2 if date already set
+    if(n===2){ renderSlots(); }
+}
+
+/* Slots */
+function renderSlots(){
+    const date=document.getElementById('apptDate').value;
+    // Reset slot selection whenever date changes
+    booking.slot=null;
+    if(!date){
+        ['morningSlots','afternoonSlots','eveningSlots'].forEach(id=>document.getElementById(id).innerHTML='');
+        document.getElementById('slotHint').style.display='';
+        return;
+    }
+    document.getElementById('slotHint').style.display='none';
+    const m=['09:00 AM','09:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM'];
+    const a=['12:00 PM','12:30 PM','01:00 PM','02:00 PM','02:30 PM','03:00 PM'];
+    const e=['04:00 PM','04:30 PM','05:00 PM','05:30 PM','06:00 PM','06:30 PM'];
+    const seed=parseInt(date.replace(/-/g,'').slice(-4));
+    function busy(t){return(seed+t.charCodeAt(1))%4===0;}
+    function makeSlots(times,id){
+        document.getElementById(id).innerHTML=times.map(t=>{
+            const b=busy(t);
+            return`<button class="slot-pill ${b?'unavail':''}" ${b?'disabled':''} onclick="selectSlot(this,'${t}')">${t}</button>`;
+        }).join('');
+    }
+    makeSlots(m,'morningSlots');
+    makeSlots(a,'afternoonSlots');
+    makeSlots(e,'eveningSlots');
+}
+
+function selectSlot(el,time){
+    document.querySelectorAll('.slot-pill').forEach(p=>p.classList.remove('selected'));
+    el.classList.add('selected');
+    booking.slot=time;
+}
+
+/* UPI */
+function selectUPI(el,id){
+    selectedUPI=id;
+    document.querySelectorAll('.upi-opt').forEach(o=>{
+        o.classList.remove('selected');
+        const r=document.getElementById('radio-'+o.dataset.id);
+        r.innerHTML='';r.className='ml-auto w-5 h-5 rounded-full border-2 border-slate-300';
+    });
+    el.classList.add('selected');
+    const r=document.getElementById('radio-'+id);
+    r.innerHTML='<div class="w-2.5 h-2.5 rounded-full bg-emerald-600"></div>';
+    r.className='ml-auto w-5 h-5 rounded-full border-2 border-emerald-600 flex items-center justify-center';
+    document.getElementById('qrArea').classList.toggle('hidden',id==='upiid');
+    document.getElementById('upiIdInput').classList.toggle('hidden',id!=='upiid');
+}
+
+/* Payment */
+function processPayment(){
+    if(selectedUPI==='upiid'&&!document.getElementById('upiIdVal').value.trim()){alert('Please enter your UPI ID.');return;}
+    document.getElementById('processingOverlay').classList.add('show');
+    setTimeout(()=>{
+        document.getElementById('processingOverlay').classList.remove('show');
+        const id='EH-'+Math.floor(Math.random()*90000+10000);
+        document.getElementById('c4BookingId').textContent=id;
+        document.getElementById('c4Doc').textContent=booking.doctor.name;
+        document.getElementById('c4DateTime').textContent=formatDate(document.getElementById('apptDate').value)+' · '+booking.slot;
+        document.getElementById('c4Patient').textContent=document.getElementById('patName').value;
+        document.getElementById('c4Total').textContent=`₹${booking.doctor.fee}`;
+        showStep(4);
+    },2800);
+}
+
+function printReceipt(){
+    const w=window.open('','_blank');
+    w.document.write(`<pre style="font-family:monospace;padding:2rem;font-size:14px;line-height:1.8">
+EVERGREEN HOSPITAL — BOOKING RECEIPT
+======================================
+Booking ID : ${document.getElementById('c4BookingId').textContent}
+Doctor     : ${document.getElementById('c4Doc').textContent}
+Date & Time: ${document.getElementById('c4DateTime').textContent}
+Patient    : ${document.getElementById('c4Patient').textContent}
+Amount Paid: ${document.getElementById('c4Total').textContent}
+======================================
+Thank you for choosing Evergreen Hospital!
+Helpline: 1800-200-2026 | care@evergreen.com
+</pre>`);
+    w.print();
+}
+
+function formatDate(s){
+    if(!s)return'—';
+    return new Date(s+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+}
+
+function scrollToDoctors(){document.getElementById('doctors').scrollIntoView({behavior:'smooth'});}
+
+renderDoctors(doctors);
+document.getElementById('apptDate').addEventListener('change',renderSlots);
+</script>
+</body>
+</html>
